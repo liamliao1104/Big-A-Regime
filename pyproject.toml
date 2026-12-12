@@ -1,0 +1,13 @@
+[project]
+name = "big-a-regime"
+version = "0.1.0"
+description = "A股趋势状态诊断工具"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.28.0",
+    "numpy>=1.24.0",
+    "pandas>=2.0.0",
+    "matplotlib>=3.7.0",
+    "pyarrow>=14.0.0",
+    "python-dotenv>=1.0.0",
+]

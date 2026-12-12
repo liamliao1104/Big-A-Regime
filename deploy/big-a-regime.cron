@@ -1,0 +1,7 @@
+# 安装到 /etc/cron.d/big-a-regime（cron 方式，与 systemd timer 二选一）
+# Debian/Ubuntu 的 cron 支持 CRON_TZ；其他发行版请确保系统时区为 Asia/Shanghai
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+CRON_TZ=Asia/Shanghai
+
+30 16 * * 1-5 admin /opt/big-a-regime/deploy/run_daily.sh

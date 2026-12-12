@@ -1,0 +1,16 @@
+[Unit]
+Description=Big-A-Regime daily A-share trend diagnosis
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=admin
+Group=admin
+WorkingDirectory=/opt/big-a-regime
+Environment=TZ=Asia/Shanghai
+Environment=PATH=/home/admin/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/big-a-regime/deploy/run_daily.sh
+# 首次运行要下载全市场 10 年 dump，留足超时
+TimeoutStartSec=3600
+Nice=10

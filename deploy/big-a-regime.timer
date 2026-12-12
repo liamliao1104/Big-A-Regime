@@ -1,0 +1,13 @@
+[Unit]
+Description=Run Big-A-Regime every weekday at 16:30 (Asia/Shanghai)
+
+[Timer]
+# 服务器系统时区需为 Asia/Shanghai（timedatectl set-timezone Asia/Shanghai）
+# 15:00 收盘，留出数据落地时间
+OnCalendar=Mon..Fri 16:30:00
+# 服务器停机错过时间后，开机补跑一次；不需要可改为 false
+Persistent=true
+Unit=big-a-regime.service
+
+[Install]
+WantedBy=timers.target
