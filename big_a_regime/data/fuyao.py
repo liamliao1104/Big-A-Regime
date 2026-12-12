@@ -119,8 +119,18 @@ def _dump_url(kind, api_key):
     raise FuyaoError(-1, f"dump 响应里找不到 http 链接，实际返回：{str(data)[:300]}")
 
 
-def _read_dump(url, cache_dir):
-    """下载并读取 dump parquet，返回 DataFrame"""
+def _filter_recent(table, keep_days):
+    """在 Arrow 层裁掉老数据，避免把 10 年全量 dump 整个转成 pandas 撑爆内存
+
+    300 个交易日约 440 自然日，这里取 2 倍余量覆盖节假日。
+    """
+    import pyarrow.compute as pc
+    cutoff_ms = int((time.time() - keep_days * 2 * 86400) * 1000)
+    return table.filter(pc.greater_equal(table["date_ms"], cutoff_ms))
+
+
+def _read_dump(url, cache_dir, keep_days=300):
+    """下载并读取 dump parquet，返回最近 keep_days 个交易日的 DataFrame"""
     import pyarrow.parquet as pq
     dst = os.path.join(cache_dir, "_incoming.parquet")
     with requests.get(url, stream=True, timeout=180) as r:
@@ -128,8 +138,9 @@ def _read_dump(url, cache_dir):
         with open(dst, "wb") as f:
             for chunk in r.iter_content(1 << 20):
                 f.write(chunk)
-    df = pq.read_table(dst).to_pandas()
+    table = pq.read_table(dst, columns=["thscode", "date_ms", "close_price"])
     os.remove(dst)
+    df = _filter_recent(table, keep_days).to_pandas()
     df["date"] = (pd.to_datetime(df["date_ms"], unit="ms", utc=True)
                   .dt.tz_convert("Asia/Shanghai").dt.normalize().dt.tz_localize(None))
     return df[["thscode", "date", "close_price"]]
@@ -163,10 +174,10 @@ def load_market_cache(api_key, cache_dir, keep_days=300, force_full=False):
     frames, note = [], ""
     if not force_full and os.path.exists(cache):
         frames.append(pd.read_parquet(cache))
-        frames.append(_read_dump(_dump_url("daily-k-10d", api_key), cache_dir))
+        frames.append(_read_dump(_dump_url("daily-k-10d", api_key), cache_dir, 10))
         note = "增量10日"
     else:
-        frames.append(_read_dump(_dump_url("daily-k", api_key), cache_dir))
+        frames.append(_read_dump(_dump_url("daily-k", api_key), cache_dir, keep_days))
         note = "全量10年"
 
     df = pd.concat(frames, ignore_index=True)
