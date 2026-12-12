@@ -44,9 +44,9 @@ ehthumbs.db
 Thumbs.db
 
 # Project
-data/
-report/
-logs/
+/data/
+/report/
+/logs/
 *.parquet
 
 # Secrets
